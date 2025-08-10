@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Los Escalones del Petróleo V2</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom, #004d40, #e0f7fa);
+      margin: 0;
+      padding: 0;
+      text-align: center;
+      color: #004d40;
+    }
+
+    h1 {
+      background-color: #00695c;
+      color: white;
+      padding: 25px 0;
+      margin: 0;
+      font-size: 32px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    #game {
+      margin-top: 30px;
+    }
+
+    #escalera {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 12px;
+      margin: 20px auto;
+      width: 200px;
+      position: relative;
+    }
+
+    .escalon {
+      background-color: #b2dfdb; /* Color por defecto */
+      width: 100%;
+      height: 45px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 20px;
+      font-weight: bold;
+      color: #00695c;
+      transition: background-color 0.5s ease;
+    }
+
+    /* Nuevo: Estilo para escalones superados */
+    .escalon.superado {
+      background-color: #4db6ac;
+      color: white;
+    }
+
+    /* Nuevo: Estilo para el escalón actual */
+    .escalon.actual {
+      background-color: #00897b;
+      color: white;
+      transform: scale(1.08);
+      box-shadow: 0 0 15px #00897b;
+    }
+
+    #personaje {
+      width: 40px;
+      position: absolute;
+      left: -50px;
+      bottom: -10px; /* Posición inicial */
+      transition: bottom 0.5s ease-in-out;
+    }
+
+    #question-box {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 25px;
+      width: 90%;
+      max-width: 600px;
+      margin: 30px auto;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+    }
+    
+    /* Nuevo: Contenedor de respuestas flexible */
+    #answers {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    button {
+      margin: 5px;
+      padding: 12px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background-color: #00897b;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.3s, transform 0.2s;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #004d40;
+      transform: scale(1.05);
+    }
+    
+    button:disabled {
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+
+    /* Nuevo: Estilos para mostrar la respuesta correcta e incorrecta */
+    .opcion-correcta {
+        background-color: #4CAF50 !important; /* Verde */
+    }
+
+    .opcion-incorrecta {
+        background-color: #F44336 !important; /* Rojo */
+    }
+
+    #resultado, #puntaje {
+      font-size: 22px;
+      margin-top: 25px;
+      font-weight: bold;
+    }
+
+    #feedback {
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      text-align: center;
+      max-width: 80%;
+      font-weight: bold;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.4s ease-in-out;
+      background-color: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .feedback-correcto {
+      color: #4CAF50;
+    }
+
+    .feedback-incorrecto {
+      color: #F44336;
+    }
+  </style>
+</head>
+<body>
+  <h1>🛢️ Los Escalones del Petróleo</h1>
+
+  <div id="game">
+    <div id="escalera">
+      <img id="personaje" src="https://cdn-icons-png.flaticon.com/512/4333/4333609.png">
+      <div class="escalon" data-step="1">1</div>
+      <div class="escalon" data-step="2">2</div>
+      <div class="escalon" data-step="3">3</div>
+      <div class="escalon" data-step="4">4</div>
+      <div class="escalon" data-step="5">5</div>
+      <div class="escalon" data-step="6">6</div>
+      <div class="escalon" data-step="7">7</div>
+      <div class="escalon" data-step="8">8</div>
+    </div>
+
+    <div id="question-box">
+      <p id="question"></p>
+      <div id="answers"></div>
+    </div>
+
+    <div id="resultado"></div>
+    <div id="puntaje"></div>
+  </div>
+
+  <div id="feedback"></div>
+
+  <audio id="correct-sound" src="https://www.soundjay.com/button/sounds/button-4.mp3" preload="auto"></audio>
+  <audio id="wrong-sound" src="https://www.soundjay.com/button/sounds/button-10.mp3" preload="auto"></audio>
+  <audio id="win-sound" src="https://www.soundjay.com/human/sounds/applause-8.mp3" preload="auto"></audio>
+  <audio id="lose-sound" src="https://www.soundjay.com/human/sounds/boo-01.mp3" preload="auto"></audio>
+
+  <script>
+    const preguntas = [
+      { pregunta: "¿Qué es el petróleo?", opciones: ["Un mineral", "Un líquido natural", "Un gas", "Un metal"], correcta: 1 },
+      { pregunta: "¿De qué color es el petróleo crudo?", opciones: ["Rojo", "Amarillo", "Negro", "Transparente"], correcta: 2 },
+      { pregunta: "¿Para qué se usa principalmente el petróleo?", opciones: ["Comer", "Hacer juguetes", "Obtener energía", "Pintar paredes"], correcta: 2 },
+      { pregunta: "¿El petróleo es un recurso renovable?", opciones: ["Sí", "No"], correcta: 1 },
+      { pregunta: "¿Cómo se llama el lugar donde se procesa el petróleo crudo?", opciones: ["Central eléctrica", "Refinería", "Estación de servicio", "Fábrica"], correcta: 1 },
+      { pregunta: "¿Qué producto NO se obtiene del petróleo?", opciones: ["Nafta", "Plásticos", "Madera", "Gasoil"], correcta: 2 },
+      { pregunta: "¿Cuál es un impacto ambiental negativo del uso del petróleo?", opciones: ["Contaminación del aire y agua", "Aumento de la capa de ozono", "Mejora de los suelos", "Más peces en el mar"], correcta: 0 },
+      { pregunta: "¿Cómo se transporta el petróleo a grandes distancias sobre el mar?", opciones: ["Avión", "Barcos petroleros", "Submarinos", "Globos aerostáticos"], correcta: 1 }
+    ];
+
+    let preguntasDisponibles = [...preguntas];
+    let nivel = 0; // El jugador empieza en el suelo (nivel 0)
+    let aciertos = 0;
+    let fallos = 0;
+
+    const personaje = document.getElementById("personaje");
+    const escalones = document.querySelectorAll(".escalon");
+    const correctSound = document.getElementById("correct-sound");
+    const wrongSound = document.getElementById("wrong-sound");
+    const winSound = document.getElementById("win-sound");
+    const loseSound = document.getElementById("lose-sound");
+    const feedback = document.getElementById("feedback");
+
+    function mostrarFeedback(mensaje, claseCss) {
+      feedback.innerHTML = mensaje;
+      feedback.className = claseCss;
+      feedback.style.opacity = 1;
+      setTimeout(() => feedback.style.opacity = 0, 2000); // Aumentado el tiempo para leer la respuesta
+    }
+    
+    // Función mejorada para mover al personaje y actualizar los escalones
+    function actualizarVista() {
+        // Mover personaje: altura escalón (45px) + gap (12px) = 57px por nivel
+        // Se sube al nivel 1, 2, 3... por eso (nivel)
+        if (nivel > 0) {
+            personaje.style.bottom = `${(nivel - 1) * 57 + 45 / 2}px`;
+        } else {
+            personaje.style.bottom = "-10px"; // Posición inicial en el suelo
+        }
+
+        escalones.forEach(escalon => {
+            const numEscalon = parseInt(escalon.dataset.step);
+            escalon.classList.remove("actual", "superado");
+
+            if (numEscalon < nivel) {
+                escalon.classList.add("superado");
+            } else if (numEscalon === nivel) {
+                escalon.classList.add("actual");
+            }
+        });
+    }
+
+    function cargarPregunta() {
+      if (nivel >= 8) {
+        document.getElementById("resultado").innerHTML = "🎉 ¡Felicitaciones! ¡Llegaste a la cima! 🎉";
+        document.getElementById("puntaje").innerText = `✅ Aciertos: ${aciertos} | ❌ Fallos: ${fallos}`;
+        winSound.play();
+        document.getElementById("question-box").style.display = "none";
+        // Resaltar el último escalón
+        const ultimoEscalon = document.querySelector('.escalon[data-step="8"]');
+        if (ultimoEscalon) ultimoEscalon.classList.add("actual");
+        personaje.style.bottom = `${(1 - 8) * 57 + 45 / 2}px`;
+        return;
+      }
+      if (nivel < 0) {
+        document.getElementById("resultado").innerHTML = "😢 ¡Oh no! Has caído de la escalera. ¡Inténtalo de nuevo!";
+        document.getElementById("puntaje").innerText = `✅ Aciertos: ${aciertos} | ❌ Fallos: ${fallos}`;
+        loseSound.play();
+        document.getElementById("question-box").style.display = "none";
+        return;
+      }
+
+      actualizarVista();
+
+      if (preguntasDisponibles.length === 0) {
+          preguntasDisponibles = [...preguntas]; // Reciclar preguntas si se acaban
+      }
+      const indice = Math.floor(Math.random() * preguntasDisponibles.length);
+      const actual = preguntasDisponibles.splice(indice, 1)[0];
+
+      document.getElementById("question").innerText = actual.pregunta;
+      const answersDiv = document.getElementById("answers");
+      answersDiv.innerHTML = "";
+
+      actual.opciones.forEach((opcion, i) => {
+        const btn = document.createElement("button");
+        btn.innerText = opcion;
+        btn.dataset.index = i; // Guardamos el índice para la comprobación
+
+        btn.onclick = () => {
+          const botones = answersDiv.querySelectorAll('button');
+          // Deshabilitar todos los botones al responder
+          botones.forEach(b => b.disabled = true);
+
+          if (i === actual.correcta) {
+            nivel++;
+            aciertos++;
+            correctSound.play();
+            mostrarFeedback("✅ ¡Correcto!", "feedback-correcto");
+            btn.classList.add('opcion-correcta');
+          } else {
+            nivel--;
+            fallos++;
+            wrongSound.play();
+            // Nuevo: Mostrar la respuesta correcta
+            const respuestaCorrectaTexto = actual.opciones[actual.correcta];
+            mostrarFeedback(`❌ Incorrecto.<br>La respuesta correcta era: "${respuestaCorrectaTexto}"`, "feedback-incorrecto");
+            btn.classList.add('opcion-incorrecta');
+            // Resaltar la opción que era correcta
+            const botonCorrecto = answersDiv.querySelector(`button[data-index="${actual.correcta}"]`);
+            if(botonCorrecto) botonCorrecto.classList.add('opcion-correcta');
+          }
+          
+          setTimeout(() => {
+              cargarPregunta();
+          }, 2100); // Un poco más de tiempo para ver la corrección
+        };
+        answersDiv.appendChild(btn);
+      });
+    }
+
+    // Iniciar el juego
+    actualizarVista();
+    cargarPregunta();
+  </script>
+</body>
+</html>
